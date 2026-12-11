@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Дневник Neo — дневник, который делает ЦДЗ за тебя</title>
+<meta name="description" content="Дневник Neo: автоматическое выполнение ЦДЗ, удобное расписание, оценки и неоновые темы." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Manrope','sans-serif']}}}}
+</script>
+
+<style>
+:root{--a:#34d6b4;--ar:52,214,180;--on:#04211b}
+body{background:#000;font-family:'Manrope',sans-serif}
+::selection{background:var(--a);color:var(--on)}
+.t{color:var(--a)}
+.noise::before{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.07;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.grid-bg{background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+ background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 70%)}
+.glow{background:radial-gradient(circle,rgba(var(--ar),.36) 0%,rgba(var(--ar),.12) 45%,transparent 70%);transition:background .5s}
+.glass{background:rgba(17,17,17,.6);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.08)}
+.card{position:relative;overflow:hidden;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;
+ background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(var(--ar),.12),transparent 60%)}
+.card:hover{transform:translateY(-5px);border-color:rgba(var(--ar),.7);box-shadow:0 18px 50px -18px rgba(var(--ar),.45)}
+.card:hover::after{opacity:1}
+.ibox{background:rgba(var(--ar),.08);border:1px solid rgba(var(--ar),.26);box-shadow:0 0 24px -8px rgba(var(--ar),.5);color:var(--a)}
+.btn{transition:all .3s ease}
+.btn-p{background:var(--a);color:var(--on);box-shadow:0 0 28px rgba(var(--ar),.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 0 48px rgba(var(--ar),.6),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-o{border:1px solid rgba(var(--ar),.55);box-shadow:0 0 12px rgba(var(--ar),.18),inset 0 0 10px rgba(var(--ar),.06)}
+.btn-o:hover{background:rgba(var(--ar),.1);box-shadow:0 0 26px rgba(var(--ar),.4),inset 0 0 14px rgba(var(--ar),.12)}
+.hero-title{font-size:clamp(2.125rem,5.3vw,4rem)}
+.preview-panel{position:relative;isolation:isolate;width:min(100%,29rem);min-width:0;margin-inline:auto;padding:clamp(1rem,3vw,1.75rem);border-radius:clamp(1.25rem,4vw,2rem);border:1px solid rgba(var(--ar),.24);background:radial-gradient(ellipse at 42% 0%,rgba(var(--ar),.15),transparent 72%),linear-gradient(155deg,#181818,#0c0c0c 72%);box-shadow:0 24px 55px -32px #080808,inset 0 1px 0 rgba(255,255,255,.08)}
+.preview-panel::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:24px 24px;mask-image:radial-gradient(ellipse at 50% 32%,#111 10%,transparent 70%)}
+.preview-kicker{display:flex;align-items:center;gap:.5rem;color:var(--a);font-size:.65rem;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+.preview-kicker::before{content:"";width:.45rem;height:.45rem;flex:none;border-radius:50%;background:currentColor;box-shadow:0 0 12px rgba(var(--ar),.45)}
+.preview-screens{display:flex;align-items:flex-start;justify-content:center;gap:clamp(.5rem,3vw,1.25rem);perspective:900px;padding:.95rem .25rem 0}
+.preview-shot{display:block;min-width:0;flex:0 1 var(--screen-width);border-radius:1rem;text-align:center}
+.preview-shot:focus-visible{outline:2px solid var(--a);outline-offset:5px}
+.preview-shot--today{--screen-width:9.5rem;--screen-pose:rotateY(10deg) rotateZ(-5deg)}
+.preview-shot--grades{--screen-width:8.5rem;--screen-pose:rotateY(-12deg) rotateZ(5deg);margin-top:clamp(1rem,3vw,2rem)}
+.preview-shot--theme{--screen-width:8.75rem;--screen-pose:rotateY(-12deg) rotateZ(-5deg)}
+.phone{display:block;padding:clamp(4px,1vw,7px);border-radius:clamp(1rem,3vw,1.75rem);border:1px solid rgba(255,255,255,.23);background:linear-gradient(155deg,#343434,#111 58%,#292929);box-shadow:5px 6px 0 -2px #101010,0 16px 30px -12px #080808;transform:var(--screen-pose);transition:transform .25s ease}
+.phone img{display:block;width:100%;height:auto;border-radius:clamp(.75rem,2.1vw,1.25rem);background:#0d0d0d}
+.preview-caption{display:block;margin-top:.85rem;color:#dfdfdf;font-size:.75rem;font-weight:700}
+.preview-caption span{color:var(--a);margin-inline-start:.15rem}
+.preview-shot:focus-visible .phone{transform:translateY(-4px)}
+@media(hover:hover){.preview-shot:hover .phone{transform:translateY(-4px)}.preview-shot:hover .preview-caption{color:var(--a)}}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--a);box-shadow:0 0 10px rgba(var(--ar),.7);animation:fill 6s ease-in-out infinite}
+.bar.d2 i{animation-delay:.8s}.bar.d3 i{animation-delay:1.6s}.bar.d4 i{animation-delay:2.4s}
+@keyframes fill{0%{width:0}45%,85%{width:100%}100%{width:0}}
+.ok{opacity:0;animation:ok 6s ease-in-out infinite}
+.ok.d2{animation-delay:.8s}.ok.d3{animation-delay:1.6s}.ok.d4{animation-delay:2.4s}
+@keyframes ok{0%,40%{opacity:0;transform:scale(.6)}50%,85%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.pulse{animation:pl 2s ease-in-out infinite}
+@keyframes pl{50%{box-shadow:0 0 0 6px rgba(var(--ar),0)}0%{box-shadow:0 0 0 0 rgba(var(--ar),.6)}}
+.marquee{display:flex;gap:3rem;width:max-content;animation:mq 30s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+.sw{transition:transform .3s ease,box-shadow .3s ease}
+.sw:hover{transform:scale(1.12)}
+.sw[aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+details[open] .chev{transform:rotate(180deg)}
+.chev{transition:transform .3s ease}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+
+<body class="noise bg-black text-white antialiased">
+
+<!-- HEADER -->
+<header class="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-black/40 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+    <a href="#" class="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+      <span class="ibox flex h-7 w-7 items-center justify-center rounded-lg">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+      </span>
+      Дневник <span class="t">Neo</span>
+    </a>
+    <nav class="hidden items-center gap-8 md:flex" aria-label="Основная навигация">
+      <a href="#features" class="text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">Возможности</a>
+      <a href="#how" class="text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">ЦДЗ</a>
+      <a href="#security" class="text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">Безопасность</a>
+      <a href="#themes" class="text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">Темы</a>
+      <a href="#community" class="text-sm font-medium text-gray-400 transition-colors duration-300 hover:text-white">Сообщество</a>
+    </nav>
+    <a href="https://t.me/NeoDnevnik" target="_blank" rel="noopener noreferrer" class="btn btn-o inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      Telegram
+    </a>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="relative overflow-hidden pt-28 pb-14 sm:pt-32 lg:pb-24">
+  <div aria-hidden="true" class="grid-bg absolute inset-0"></div>
+  <div aria-hidden="true" class="glow pointer-events-none absolute left-1/2 top-[14%] h-[600px] w-[820px] -translate-x-1/2 rounded-full blur-[130px]"></div>
+
+  <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div>
+      <a href="#how" class="glass btn mb-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-gray-300 hover:text-white sm:mb-7">
+        <span class="pulse h-2 w-2 rounded-full" style="background:var(--a)"></span>
+        Новое: автоматическое выполнение ЦДЗ
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+      <h1 class="hero-title font-extrabold leading-[1.04] tracking-tight">
+        Прокачай свой<br />
+        <span class="bg-gradient-to-r from-white via-white to-[var(--a)] bg-clip-text text-transparent">школьный дневник</span>
+      </h1>
+      <p class="mt-5 max-w-lg text-base leading-relaxed text-gray-400 md:text-lg">
+        Дневник Neo сам выполняет ЦДЗ, собирает расписание, оценки и домашние задания в одном быстром приложении и выглядит так, как хочешь ты.
+      </p>
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="#" class="btn btn-p inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Скачать APK
+        </a>
+        <a href="#how" class="btn btn-o inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">Как работает ЦДЗ?</a>
+      </div>
+    </div>
+
+    <div class="preview-panel" role="group" aria-label="Скриншоты приложения">
+      <p class="preview-kicker">Дневник изнутри</p>
+      <div class="preview-screens">
+        <a class="preview-shot preview-shot--today" href="./screen-schedule.png" target="_blank" rel="noopener" aria-label="Открыть скриншот «Сегодня» в новой вкладке">
+          <span class="phone"><img src="./screen-schedule.png" width="672" height="1456" alt="Главный экран «Сегодня»: приветствие, средний балл и список уроков" /></span>
+          <span class="preview-caption">Сегодня <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="preview-shot preview-shot--grades" href="./screen-grades.png" target="_blank" rel="noopener" aria-label="Открыть скриншот «Оценки» в новой вкладке">
+          <span class="phone"><img src="./screen-grades.png" width="672" height="1456" alt="Экран оценок: средний балл за четверть и оценки по алгебре" /></span>
+          <span class="preview-caption">Оценки <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<section class="overflow-hidden border-y border-white/5 bg-[#050505] py-5" aria-hidden="true">
+  <div class="marquee text-sm font-semibold uppercase tracking-[.25em] text-gray-600">
+    <span>Автоматическое ЦДЗ</span><span class="t">/</span><span>Расписание</span><span class="t">/</span><span>Домашние задания</span><span class="t">/</span><span>Оценки</span><span class="t">/</span><span>Неоновые темы</span><span class="t">/</span>
+    <span>Автоматическое ЦДЗ</span><span class="t">/</span><span>Расписание</span><span class="t">/</span><span>Домашние задания</span><span class="t">/</span><span>Оценки</span><span class="t">/</span><span>Неоновые темы</span><span class="t">/</span>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="bg-[#050505] py-28">
+  <div class="mx-auto max-w-6xl px-5">
+    <div class="reveal mx-auto mb-14 max-w-2xl text-center">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] t">Возможности</p>
+      <h2 class="text-4xl font-extrabold tracking-tight md:text-5xl">Меньше рутины.<br/>Больше свободного времени.</h2>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <article id="cdz" class="glass card reveal rounded-3xl p-8 lg:col-span-2 lg:row-span-2" data-spot>
+        <div class="flex items-center justify-between">
+          <div class="ibox flex h-12 w-12 items-center justify-center rounded-2xl">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          </div>
+          <span class="rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-widest t" style="border-color:rgba(var(--ar),.4);background:rgba(var(--ar),.08)">Главная функция</span>
+        </div>
+        <h3 class="mt-6 text-3xl font-extrabold tracking-tight md:text-4xl">Автоматическое выполнение ЦДЗ</h3>
+        <p class="mt-3 max-w-xl text-gray-400">Включи один раз, и приложение само пройдёт цифровые домашние задания. Ты видишь статус каждого задания в реальном времени и не тратишь вечера на однотипные тесты.</p>
+
+        <div class="mt-8 rounded-2xl bg-black/50 p-5" style="border:1px solid rgba(255,255,255,.08)">
+          <div class="mb-4 flex items-center justify-between text-xs text-gray-500">
+            <span class="font-semibold uppercase tracking-widest">Очередь ЦДЗ</span>
+            <span class="inline-flex items-center gap-2"><span class="pulse h-2 w-2 rounded-full" style="background:var(--a)"></span>Автовыполнение активно</span>
+          </div>
+          <ul class="space-y-4">
+            <li><div class="mb-2 flex items-center justify-between text-sm"><span class="font-semibold">Алгебра. Квадратные уравнения</span><svg class="ok h-4 w-4 t" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="bar"><i></i></div></li>
+            <li><div class="mb-2 flex items-center justify-between text-sm"><span class="font-semibold">Русский язык. Причастия</span><svg class="ok d2 h-4 w-4 t" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="bar d2"><i></i></div></li>
+            <li><div class="mb-2 flex items-center justify-between text-sm"><span class="font-semibold">История. Реформы XIX века</span><svg class="ok d3 h-4 w-4 t" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="bar d3"><i></i></div></li>
+            <li><div class="mb-2 flex items-center justify-between text-sm"><span class="font-semibold">Физика. Законы Ньютона</span><svg class="ok d4 h-4 w-4 t" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="bar d4"><i></i></div></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Удобное расписание</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Уроки, кабинеты и замены на день и неделю. Всё видно с первого экрана.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Домашние задания</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Задания по предметам собраны в одном списке, со сроками и отметками о готовности.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Оценки и статистика</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Средний балл и динамика по каждому предмету в наглядных графиках.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Кастомизация тем</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Неоновые темы и акцентные цвета. Попробуй переключатель ниже.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Дополнительные функции</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Уведомления, виджеты и мелочи, которые делают учёбу комфортнее.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="relative overflow-hidden bg-black py-28">
+  <div class="mx-auto max-w-6xl px-5">
+    <div class="reveal mb-14 max-w-2xl">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] t">Простыми словами</p>
+      <h2 class="text-4xl font-extrabold tracking-tight md:text-5xl">Как работает автоматическое ЦДЗ?</h2>
+      <p class="mt-4 text-gray-400">Представь, что у тебя есть помощник, который сам садится и делает цифровые домашки, пока ты занят чем-то другим. Вот как это выглядит.</p>
+    </div>
+    <ol class="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+      <li class="reveal relative border-t border-white/10 pt-8">
+        <span class="absolute -top-px left-0 h-px w-16" style="background:var(--a);box-shadow:0 0 10px var(--a)"></span>
+        <span class="text-5xl font-extrabold tracking-tight text-white/10">01</span>
+        <h3 class="mt-4 text-xl font-bold tracking-tight">Скачай и установи</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Скачай файл APK и открой его на телефоне, как обычное приложение.</p>
+      </li>
+      <li class="reveal relative border-t border-white/10 pt-8">
+        <span class="absolute -top-px left-0 h-px w-16" style="background:var(--a);box-shadow:0 0 10px var(--a)"></span>
+        <span class="text-5xl font-extrabold tracking-tight text-white/10">02</span>
+        <h3 class="mt-4 text-xl font-bold tracking-tight">Войди как обычно</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Вход проходит через Госуслуги или mos.ru, так же, как в привычном дневнике.</p>
+      </li>
+      <li class="reveal relative border-t border-white/10 pt-8">
+        <span class="absolute -top-px left-0 h-px w-16" style="background:var(--a);box-shadow:0 0 10px var(--a)"></span>
+        <span class="text-5xl font-extrabold tracking-tight text-white/10">03</span>
+        <h3 class="mt-4 text-xl font-bold tracking-tight">Включи один переключатель</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">В настройках нажми «Автоматическое ЦДЗ». Больше ничего настраивать не нужно.</p>
+      </li>
+      <li class="reveal relative border-t border-white/10 pt-8">
+        <span class="absolute -top-px left-0 h-px w-16" style="background:var(--a);box-shadow:0 0 10px var(--a)"></span>
+        <span class="text-5xl font-extrabold tracking-tight text-white/10">04</span>
+        <h3 class="mt-4 text-xl font-bold tracking-tight">Занимайся своими делами</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Приложение само выполняет задания. Смотри на экран «Очередь ЦДЗ»: там видно, что уже готово.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- SECURITY -->
+<section id="security" class="relative overflow-hidden bg-[#050505] py-28">
+  <div aria-hidden="true" class="glow pointer-events-none absolute left-0 top-1/2 h-[420px] w-[520px] -translate-y-1/2 rounded-full opacity-50 blur-[130px]"></div>
+  <div class="relative mx-auto max-w-6xl px-5">
+    <div class="reveal mx-auto mb-14 max-w-2xl text-center">
+      <div class="ibox mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] t">Безопасность</p>
+      <h2 class="text-4xl font-extrabold tracking-tight md:text-5xl">Почему сюда безопасно входить</h2>
+      <p class="mt-4 text-gray-400">Мы понимаем, что вводить данные от Госуслуг страшно. Поэтому объясняем, как всё устроено.</p>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Вход идёт на официальной странице</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Логин и пароль ты вводишь на странице Госуслуг или mos.ru, а не на нашем сайте. Это тот же вход, который ты используешь везде.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Мы не видим твой пароль</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Пароль не отправляется на наши серверы и не хранится у нас. Приложение получает только временный доступ к дневнику.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Данные остаются на твоём телефоне</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Оценки, расписание и задания хранятся на устройстве. Мы не собираем и не продаём твои данные.</p>
+      </article>
+
+      <article class="glass card reveal rounded-3xl p-7" data-spot>
+        <div class="ibox mb-5 flex h-12 w-12 items-center justify-center rounded-2xl"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></div>
+        <h3 class="text-xl font-bold tracking-tight">Выйти можно в любой момент</h3>
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">Нажми «Выйти» в приложении, и доступ закроется. Дополнительно можно завершить сессии в настройках безопасности Госуслуг.</p>
+      </article>
+    </div>
+
+    <div class="glass reveal mt-6 rounded-3xl p-7">
+      <h3 class="text-lg font-bold tracking-tight">Простое сравнение</h3>
+      <p class="mt-2 text-sm leading-relaxed text-gray-400">Это как дать курьеру временный пропуск в подъезд, а не отдавать ключ от квартиры. Пропуск работает ограниченное время, а ключ (твой пароль) остаётся только у тебя.</p>
+    </div>
+  </div>
+</section>
+
+<!-- THEMES -->
+<section id="themes" class="relative overflow-hidden bg-black py-16 lg:py-28">
+  <div class="mx-auto grid max-w-6xl items-center gap-8 px-5 md:grid-cols-2 lg:gap-10">
+    <div class="reveal">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] t">Кастомизация</p>
+      <h2 class="text-4xl font-extrabold tracking-tight md:text-5xl">Выбери свой неон</h2>
+      <p class="mt-4 max-w-md text-gray-400">Акцентный цвет меняет весь интерфейс: свечения, кнопки и иконки. Нажми на цвет и посмотри на эту страницу.</p>
+      <div class="mt-8 flex flex-wrap gap-4" role="group" aria-label="Выбор темы">
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="true" aria-label="Мята" data-c="#34d6b4" data-r="52,214,180" data-on="#04211b" style="background:#34d6b4;box-shadow:0 0 18px rgba(52,214,180,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Небесный" data-c="#4cc2ff" data-r="76,194,255" data-on="#021a2b" style="background:#4cc2ff;box-shadow:0 0 18px rgba(76,194,255,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Янтарь" data-c="#ffb347" data-r="255,179,71" data-on="#2b1a02" style="background:#ffb347;box-shadow:0 0 18px rgba(255,179,71,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Лайм" data-c="#b6ff2a" data-r="182,255,42" data-on="#1a2b02" style="background:#b6ff2a;box-shadow:0 0 18px rgba(182,255,42,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Фиолетовый" data-c="#b455ff" data-r="180,85,255" data-on="#ffffff" style="background:#b455ff;box-shadow:0 0 18px rgba(180,85,255,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Красный" data-c="#ff2a55" data-r="255,42,85" data-on="#ffffff" style="background:#ff2a55;box-shadow:0 0 18px rgba(255,42,85,.6)"></button>
+        <button class="sw h-11 w-11 rounded-full" aria-pressed="false" aria-label="Малиновый" data-c="#ff0055" data-r="255,0,85" data-on="#ffffff" style="background:#ff0055;box-shadow:0 0 18px rgba(255,0,85,.6)"></button>
+      </div>
+    </div>
+    <div class="preview-panel reveal">
+      <p class="preview-kicker">Настройки в приложении</p>
+      <div class="preview-screens">
+        <a class="preview-shot preview-shot--theme" href="./screen-themes.png" target="_blank" rel="noopener" aria-label="Открыть скриншот «Оформление» в новой вкладке">
+          <span class="phone"><img src="./screen-themes.png" width="672" height="1456" loading="lazy" alt="Экран «Оформление»: список цветовых тем с выбранной темой «Бордо»" /></span>
+          <span class="preview-caption">Оформление <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMUNITY -->
+<section id="community" class="relative overflow-hidden bg-[#050505] py-28">
+  <div aria-hidden="true" class="glow pointer-events-none absolute right-0 top-1/2 h-[420px] w-[520px] -translate-y-1/2 rounded-full opacity-60 blur-[130px]"></div>
+  <div class="relative mx-auto max-w-6xl px-5">
+    <div class="reveal mb-12 text-center">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] t">Сообщество</p>
+      <h2 class="text-4xl font-extrabold tracking-tight md:text-5xl">Будь в курсе</h2>
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="glass reveal rounded-3xl p-8">
+        <div class="mb-6 flex items-center gap-3">
+          <span class="ibox flex h-10 w-10 items-center justify-center rounded-xl"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg></span>
+          <h3 class="text-xl font-bold tracking-tight">Новости</h3>
+        </div>
+        <ul class="divide-y divide-white/5">
+          <li class="py-5 first:pt-0"><time class="text-xs font-semibold uppercase tracking-wider t" datetime="2026-12-01">1 декабря 2026</time><h4 class="mt-1 text-lg font-bold tracking-tight">Улучшено автовыполнение ЦДЗ</h4><p class="mt-1 text-sm leading-relaxed text-gray-400">Стало быстрее и стабильнее, добавлены подробные статусы по каждому заданию.</p></li>
+          <li class="py-5"><time class="text-xs font-semibold uppercase tracking-wider t" datetime="2026-11-20">20 ноября 2026</time><h4 class="mt-1 text-lg font-bold tracking-tight">Новые неоновые темы</h4><p class="mt-1 text-sm leading-relaxed text-gray-400">Семь акцентных цветов и свободная настройка свечения.</p></li>
+          <li class="py-5 last:pb-0"><time class="text-xs font-semibold uppercase tracking-wider t" datetime="2026-11-05">5 ноября 2026</time><h4 class="mt-1 text-lg font-bold tracking-tight">Статистика оценок</h4><p class="mt-1 text-sm leading-relaxed text-gray-400">Новый экран с динамикой среднего балла по предметам.</p></li>
+        </ul>
+      </div>
+
+      <div class="grid gap-6">
+        <div class="glass card reveal flex flex-col justify-between rounded-3xl p-8" data-spot>
+          <div><h3 class="text-2xl font-bold tracking-tight">Наш Telegram-канал</h3><p class="mt-2 text-sm leading-relaxed text-gray-400">Релизы APK, обновления и общение с пользователями.</p></div>
+          <a href="https://t.me/NeoDnevnik" target="_blank" rel="noopener noreferrer" class="btn btn-p mt-6 inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 text-sm font-bold">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Перейти в Telegram</a>
+        </div>
+        <div class="glass card reveal flex flex-col justify-between rounded-3xl p-8" data-spot>
+          <div><h3 class="text-2xl font-bold tracking-tight">Есть идея или баг?</h3><p class="mt-2 text-sm leading-relaxed text-gray-400">Напиши нам, мы читаем каждое сообщение.</p></div>
+          <a href="https://t.me/NeoDnevnik" target="_blank" rel="noopener noreferrer" class="btn btn-o mt-6 inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 text-sm font-bold">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Обратная связь</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="bg-black py-28">
+  <div class="mx-auto max-w-3xl px-5">
+    <h2 class="reveal mb-10 text-center text-4xl font-extrabold tracking-tight">Частые вопросы</h2>
+    <div class="space-y-3">
+      <details class="glass reveal rounded-2xl p-5"><summary class="flex items-center justify-between font-semibold">Как работает автоматическое ЦДЗ?<svg class="chev h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p class="mt-3 text-sm leading-relaxed text-gray-400">Ты включаешь функцию в настройках, и приложение выполняет доступные задания в фоне. Статусы отображаются в очереди ЦДЗ.</p></details>
+      <details class="glass reveal rounded-2xl p-5"><summary class="flex items-center justify-between font-semibold">Безопасно ли входить через Госуслуги или mos.ru?<svg class="chev h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p class="mt-3 text-sm leading-relaxed text-gray-400">Вход проходит на официальной странице, а твой пароль остаётся только у тебя. Подробности в разделе «Безопасность».</p></details>
+      <details class="glass reveal rounded-2xl p-5"><summary class="flex items-center justify-between font-semibold">На каких устройствах работает?<svg class="chev h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p class="mt-3 text-sm leading-relaxed text-gray-400">Приложение распространяется как APK-файл для Android.</p></details>
+      <details class="glass reveal rounded-2xl p-5"><summary class="flex items-center justify-between font-semibold">Где узнавать об обновлениях?<svg class="chev h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p class="mt-3 text-sm leading-relaxed text-gray-400">Все релизы и новости публикуются в Telegram-канале Дневник Neo.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="relative overflow-hidden bg-[#050505] py-28">
+  <div aria-hidden="true" class="glow pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px]"></div>
+  <div class="reveal relative mx-auto max-w-3xl px-5 text-center">
+    <h2 class="text-4xl font-extrabold leading-tight tracking-tight md:text-6xl">Пусть ЦДЗ делает Neo</h2>
+    <p class="mx-auto mt-5 max-w-xl text-gray-400">Скачай приложение и верни себе вечера.</p>
+    <a href="#" class="btn btn-p mt-9 inline-flex items-center gap-2 rounded-full px-9 py-4 text-base font-bold">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Скачать APK</a>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-white/5 bg-black py-10">
+  <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 text-xs text-gray-500 md:flex-row">
+    <p>&copy; 2026 Дневник Neo. Все права защищены.</p>
+    <a href="https://t.me/NeoDnevnik" target="_blank" rel="noopener noreferrer" class="transition-colors duration-300 hover:text-white">t.me/NeoDnevnik</a>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('[data-spot]').forEach(el=>{
+  el.addEventListener('pointermove',e=>{
+    const r=el.getBoundingClientRect();
+    el.style.setProperty('--mx',(e.clientX-r.left)+'px');
+    el.style.setProperty('--my',(e.clientY-r.top)+'px');
+  });
+});
+const root=document.documentElement;
+document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+  root.style.setProperty('--a',b.dataset.c);
+  root.style.setProperty('--ar',b.dataset.r);
+  root.style.setProperty('--on',b.dataset.on);
+}));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
